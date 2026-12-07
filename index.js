@@ -28,8 +28,18 @@ import { registerRoutes } from './lib/routes.js'
 /** Cordis function-plugin name. */
 export const name = 'dsh-feishu'
 
-/** Services this plugin can use; the optional ones keep it loadable elsewhere. */
-export const inject = ['tools']
+/**
+ * Services this plugin depends on.
+ *
+ * `credentials` is required, not optional: the binding restore on activation
+ * resolves each App Secret immediately. Reading it through `ctx.get` without
+ * declaring the dependency meant activation could race the credential service's
+ * own registration, and a lost race silently degraded to "no secret stored" —
+ * every later listen attempt then failed with a pairing error although the
+ * secret was on disk all along. Declaring it makes Cordis activate the
+ * credential service first.
+ */
+export const inject = ['tools', 'credentials']
 
 /**
  * Plugin configuration, changeable in `cordis.patch.yml`.
@@ -70,11 +80,14 @@ function resolveDataDir(configured) {
  */
 function credentialAccessors(credentials) {
   if (credentials === undefined) {
-    return {
-      resolve: async () => null,
-      save: async () => { throw new Error('本机凭据服务不可用，无法保存 App Secret。') },
-      remove: async () => {},
+    // A degraded accessor must fail loudly, never return null: null reads as
+    // "this binding has no stored secret" and sends the user to re-pair a
+    // binding that is perfectly intact. `credentials` is a declared inject
+    // dependency, so reaching here means the host is misconfigured.
+    const unavailable = () => {
+      throw new Error('本机凭据服务不可用，插件无法读取 App Secret；请检查宿主配置。')
     }
+    return { resolve: unavailable, save: unavailable, remove: unavailable }
   }
   return {
     /**

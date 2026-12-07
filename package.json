@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-feishu",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "type": "module",
   "description": "Bind each DeepSeek Harness session to its own Feishu bot and answer the group's @ mentions in thread.",

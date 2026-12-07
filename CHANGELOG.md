@@ -3,6 +3,43 @@
 本目录是 DeepSeek Harness 的飞书接入插件。项目按 Agent 工具分目录，本文件只记录本插件的
 版本边界与验证事实。
 
+## 1.2.2 — 2026-12-07
+
+修复插件重装后凭据读取失败、面板误报「未绑定」。
+
+### 修复的缺陷
+
+**`inject` 未声明 `credentials`，激活时机竞态导致密钥读不到**
+
+`index.js` 只声明了 `inject = ['tools']`，而 `apply` 里用 `ctx.get('credentials')`。插件
+不等凭据服务就绪就激活；若激活时 `credentials` 尚未注册，`ctx.get` 返回 `undefined`，
+`credentialAccessors` 便退化成 `resolve: async () => null`。
+
+后果：每次启动监听都拿不到 App Secret，报「本机无法读取该绑定的 App Secret，请重新配对」，
+配置页显示**未绑定**——而密钥一直好好存在 `<DSH_HOME>/.credentials.yaml` 里。重启
+`dsh web` 无效，因为每次激活都会重踩同一个时机。
+
+这个缺陷一直存在，本次由两次 `remove_bundle` → `install_bundle` 改变了激活时机而暴露。
+
+修复：
+
+- `inject` 改为 `['tools', 'credentials']`，由 Cordis 保证凭据服务先激活。
+- 凭据服务缺失时**抛错**，不再静默返回 `null`。原来的降级 accessor 返回 `null`，而 `null`
+  在桥接层读作「这个绑定没存密钥」，于是提示重新配对——**一个宿主配置问题被伪装成用户操作
+  问题**，还诱导用户去覆盖一个完好的绑定。现在明确报「本机凭据服务不可用」。
+- `handoffCandidate` 捕获读取异常，避免把宿主故障误判为「无可接力绑定」。
+
+### 测试
+
+新增 `tests/index.test.js`，断言 `inject` 必须包含 `credentials`。已验证该测试能抓住此
+缺陷：`inject` 退回 `['tools']` 时测试失败，恢复后通过。全套 **169 个测试通过**。
+
+### 真机验证
+
+修复安装后长连接**自动恢复**，无需重新绑定：`state: connected`、`lastError: null`，
+`botName` / `automationTier: S` / `autoAcknowledge` / `deliveryMode: steer` 与 17 条任务
+历史全部保留。
+
 ## 1.2.1 — 2026-12-07
 
 修复引用附件下载（真机报 `234003`），并把下载目录改到会话工作目录下。
