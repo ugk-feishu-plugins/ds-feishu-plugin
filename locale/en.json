@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Feishu bot",
+    "description": "Binds this session to its own Feishu bot and answers the group's @ mentions in thread. Open the Feishu entry below the composer to enter the App ID and App secret, generate a pairing code, then @ the bot with that code in the target group. Each session binds its own bot and group, so several can listen at once. The app secret is stored in the local credential store and is never shown again. Requires a Feishu custom app with the group @-mention and send-as-bot permissions, plus a long-connection event subscription. Turning the plugin off stops every listener and removes its tools; saved bindings stay on disk."
+  }
+}

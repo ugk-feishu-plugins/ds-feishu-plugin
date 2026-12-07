@@ -1,0 +1,16 @@
+node_modules/
+*.log
+
+# Downloaded Feishu attachments. The directory carries its own `.gitignore`
+# containing `*`, so this rule is a belt-and-braces guard for clones that
+# predate that file.
+.feishu/
+
+# Local secrets. The plugin keeps the real App Secret in the DSH credential
+# store, never in the repository, but a stray note beside the project should
+# not be publishable by accident.
+.env
+.env.*
+!.env.example
+*-info.txt
+*.secret

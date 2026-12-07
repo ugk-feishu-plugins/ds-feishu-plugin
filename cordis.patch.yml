@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-feishu
+      name: '@local/dsh-feishu'
+      config: {}

@@ -1,0 +1,39 @@
+{
+  "name": "@local/dsh-feishu",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "description": "Bind each DeepSeek Harness session to its own Feishu bot and answer the group's @ mentions in thread.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib",
+    "locale/*.json",
+    "icon.svg",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:serial": "node --test --test-concurrency=1 \"tests/*.test.js\""
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
