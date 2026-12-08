@@ -3,6 +3,45 @@
 本目录是 DeepSeek Harness 的飞书接入插件。项目按 Agent 工具分目录，本文件只记录本插件的
 版本边界与验证事实。
 
+## 1.2.3 — 2026-12-08
+
+补全 `inject` 依赖声明，修复配置页全部路由报 503。
+
+### 修复的缺陷
+
+**`inject` 未声明 `webServer` 与 `connection`，配置页路由永久 503**
+
+`lib/routes.js` 在 `registerRoutes` 里读 `ctx.get('webServer')` 与 `ctx.get('connection')`，
+但 `index.js` 的 `inject` 只声明了 `tools` 和 `credentials`。激活时这两个服务尚未注册，
+`ctx.get` 返回 `undefined`，并被闭包**永久捕获**——此后每个路由请求都走 503 分支，配置页
+报「宿主未提供连接信任服务」。
+
+这与 1.2.2 修复的凭据竞态是**同一个缺陷**：插件在激活时读取一批服务，却没声明依赖，
+于是与服务的注册顺序赛跑。区别只在于这次暴露的是配置页而不是监听。
+
+- `inject` 改为 `['tools', 'credentials', 'webServer', 'connection']`。
+- 503 分支与 `webServer` 早退分支的文案改为说明「路由注册时未等到该服务」，并加一条
+  `logger.warn`。原文案「宿主未提供连接信任服务」把插件自己的时机问题说成宿主缺功能，
+  会让排查者找错方向。
+- `webServer` 早退此前完全静默，现在也会告警。
+
+### 测试
+
+`tests/index.test.js` 从断言单个服务名改为断言**契约**：
+
+- 激活时捕获的三个服务（`credentials` / `webServer` / `connection`）必须在 `inject` 里。
+- 源码中确实存在这三个 `ctx.get`（防止清单与代码脱节）。
+- **每次调用时读取**的 `sessionController` 与 `agents` 必须保持可选——`resolveAgent`
+  每次投递都重新读它们并各有降级路径，声明成硬依赖反而会让插件在没有 Session controller
+  的环境里激活失败。
+
+写这个测试时我先错了一次：用「所有 `ctx.get` 都必须声明」的扫描器抓到了上述两个可选服务，
+差点把正确的设计改坏。全套 **172 个测试通过**。
+
+### 状态
+
+已安装。`state: connected`，绑定与 17 条任务历史完好。
+
 ## 1.2.2 — 2026-12-07
 
 修复插件重装后凭据读取失败、面板误报「未绑定」。

@@ -31,15 +31,21 @@ export const name = 'dsh-feishu'
 /**
  * Services this plugin depends on.
  *
- * `credentials` is required, not optional: the binding restore on activation
- * resolves each App Secret immediately. Reading it through `ctx.get` without
- * declaring the dependency meant activation could race the credential service's
- * own registration, and a lost race silently degraded to "no secret stored" —
- * every later listen attempt then failed with a pairing error although the
- * secret was on disk all along. Declaring it makes Cordis activate the
- * credential service first.
+ * Every one of these is read once during `apply` and then captured for the
+ * plugin's lifetime, so a missing service is not a degraded feature — it is a
+ * permanently broken one. Declaring them makes Cordis activate each service
+ * first; reading them through `ctx.get` without declaring them races their
+ * registration and loses.
+ *
+ * - `credentials`: the binding restore resolves each App Secret immediately. A
+ *   lost race degraded the accessors to "no secret stored", so every listen
+ *   attempt failed with a pairing error although the secret was on disk.
+ * - `webServer` / `connection`: the config routes capture both at registration.
+ *   A lost race left `connection` undefined, and every route then answered 503
+ *   "the host provides no connection trust service" — an error about the host,
+ *   for a plugin that had simply not waited for it.
  */
-export const inject = ['tools', 'credentials']
+export const inject = ['tools', 'credentials', 'webServer', 'connection']
 
 /**
  * Plugin configuration, changeable in `cordis.patch.yml`.
